@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Grouping } from "../shared/preferences";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useHosts, type PluginSidebarViewProps } from "@getpaseo/plugin/client";
 import { ScrollView } from "@getpaseo/plugin/client/ui";
 import { makeColors } from "./colors";
@@ -88,7 +88,10 @@ function SidebarContent({
   const expanded = useExpanded();
   const display = useMenu("display");
 
-  const palette = useMemo(() => makePalette(view.theme), [view.theme]);
+  const palette = useMemo(
+    () => makePalette(view.theme, { cssVariables: Platform.OS === "web" }),
+    [view.theme],
+  );
   const { appearance, hostOverrides, projectColors } = values;
   const colors = useMemo(
     () => makeColors({ appearance, hostOverrides, projectColors }, palette.dark),

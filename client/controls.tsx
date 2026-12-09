@@ -87,11 +87,16 @@ export function MenuDot({ color }: { color: string }) {
 /**
  * Menus open inline below their trigger. Plugins have no popover or portal, and an inline card
  * cannot be clipped or painted over on any platform. The card copies the built-in dropdown.
+ *
+ * The card is the `menu` its `menuitem` rows belong to. Without one, page restylers that look for
+ * an item's menu (Chat Polish, for one) climb to the nearest ancestor with a test ID, which is
+ * the sidebar itself, and style the whole sidebar as a popup for good.
  */
 export function MenuCard({ children }: { children: ReactNode }) {
   const { theme, palette } = useSidebar();
   return (
     <View
+      accessibilityRole="menu"
       style={{
         marginTop: 2,
         marginBottom: 6,

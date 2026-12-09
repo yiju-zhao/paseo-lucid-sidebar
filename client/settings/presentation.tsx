@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { Grouping } from "../../shared/preferences";
@@ -81,7 +81,7 @@ function Preview({
   width?: number;
   initialGrouping: Grouping;
 }) {
-  const palette = makePalette(theme);
+  const palette = makePalette(theme, { cssVariables: Platform.OS === "web" });
   const [grouping, setGrouping] = useState<Grouping>(initialGrouping);
   return (
     <View style={{ width: width ?? "100%", gap: 8 }}>

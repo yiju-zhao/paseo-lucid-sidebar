@@ -222,7 +222,11 @@ function Trailing({
 
   return (
     <View style={{ position: "relative", minHeight: 20, alignItems: "flex-end", flexShrink: 0 }}>
-      <TrailingValue workspace={workspace} />
+      {/* Hidden, not removed, under the buttons: it keeps the title's width steady on hover, and
+          the time cannot show through a backdrop that is not fully opaque. */}
+      <View style={{ opacity: showActions ? 0 : 1 }}>
+        <TrailingValue workspace={workspace} />
+      </View>
       {showActions ? (
         <View style={{ position: "absolute", top: 0, right: 0, height: 20, flexDirection: "row" }}>
           <Scrim color={backdrop} />

@@ -4,10 +4,14 @@ import type { PluginTheme } from "@getpaseo/plugin";
  * Plugins receive eleven theme colors. The built-in sidebar also uses sidebar surfaces, an extra
  * muted foreground and saturated status dots that are not exposed, so recognise the built-in
  * themes by their `surface0` and use the app's values; blend for unknown themes.
+ *
+ * On web the app publishes its whole theme as CSS variables, which also cover the sidebar colors
+ * of themes this file cannot know (a plugin theme with its own `sidebar` token, for one). With
+ * `cssVariables`, the sidebar surfaces read those, falling back to the values above.
  */
 export interface SidebarPalette {
   dark: boolean;
-  /** Sidebar background; `transparent` when the theme is unknown. */
+  /** Sidebar background. */
   background: string;
   /** A solid color behind the rows, for knockouts and fades. */
   backdrop: string;
@@ -119,25 +123,58 @@ export function withAlpha(color: string, alpha: number): string {
   return `${hex}${byte}`;
 }
 
-export function makePalette(theme: PluginTheme): SidebarPalette {
+/** `amount` of `top` over `base`, as an opaque `#rrggbb`; `base` itself when either is not hex. */
+export function mixHex(base: string, top: string, amount: number): string {
+  const from = normalizeHex(base);
+  const to = normalizeHex(top);
+  if (!from || !to) return base;
+  const weight = Math.min(1, Math.max(0, amount));
+  return `#${[1, 3, 5]
+    .map((index) => {
+      const a = parseInt(from.slice(index, index + 2), 16);
+      const b = parseInt(to.slice(index, index + 2), 16);
+      return Math.round(a + (b - a) * weight)
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+}
+
+/** The app's CSS variable for a theme color, with a fallback for when it is not defined. */
+function cssVariable(name: string, fallback: string): string {
+  return `var(--colors-${name}, ${fallback})`;
+}
+
+export function makePalette(
+  theme: PluginTheme,
+  { cssVariables = false }: { cssVariables?: boolean } = {},
+): SidebarPalette {
   const { colors } = theme;
   const known = KNOWN[normalizeHex(colors.surface0) ?? ""];
   const dark = known?.dark ?? isDark(colors.surface0);
+  // Like the app's theme builder: a light sidebar takes the control color, a dark one the page's.
+  // Opaque blends, not tints, so the fade behind a row's hover buttons and the knockouts match the
+  // row they sit on, and the row's time cannot show through them.
+  const surface = dark ? colors.surface0 : colors.surface2;
   const fallback: KnownTheme = {
-    background: "transparent",
-    hover: withAlpha(colors.foreground, dark ? 0.05 : 0.07),
-    selected: withAlpha(colors.foreground, dark ? 0.09 : 0.15),
-    extraMuted: withAlpha(colors.foregroundMuted, 0.65),
+    background: surface,
+    hover: mixHex(surface, colors.foreground, dark ? 0.05 : 0.07),
+    selected: mixHex(surface, colors.foreground, dark ? 0.09 : 0.15),
+    extraMuted: mixHex(colors.foregroundMuted, surface, 0.35),
   };
   const values = known ?? fallback;
+  const pick = (name: string, value: string) => (cssVariables ? cssVariable(name, value) : value);
+  const background = pick("surface-sidebar", values.background);
+  const selected = pick("surface-sidebar-selected", values.selected);
   return {
     dark,
-    background: values.background,
-    backdrop: known ? values.background : colors.surface0,
-    hover: values.hover,
-    selected: values.selected,
-    pressed: colors.surface2,
-    extraMuted: values.extraMuted,
+    background,
+    backdrop: background,
+    hover: pick("surface-sidebar-hover", values.hover),
+    selected,
+    // The built-in rows draw pressed in the selected color.
+    pressed: selected,
+    extraMuted: pick("foreground-extra-muted", values.extraMuted),
     borderAccent: dark ? "#2f3534" : "#ececf1",
     dot: dark ? DARK_DOTS : LIGHT_DOTS,
     merged: dark ? "#a890d5" : "#7347af",

@@ -1,6 +1,5 @@
 import type { PluginClientContext, PluginSidebarViewProps } from "@getpaseo/plugin/client";
-import { AboutSettings } from "./client/settings/about";
-import { PresentationSettings } from "./client/settings/presentation";
+import { SidebarSettings } from "./client/settings/screen";
 import { WorkspaceSidebar } from "./client/sidebar";
 
 export default function contribute(client: PluginClientContext) {
@@ -13,13 +12,7 @@ export default function contribute(client: PluginClientContext) {
         id: "presentation",
         title: "Sidebar presentation",
         icon: "PanelLeft",
-        Component: PresentationSettings,
-      }),
-      client.addSettingsScreen({
-        id: "about",
-        title: "About",
-        icon: "Info",
-        Component: AboutSettings,
+        Component: SidebarSettings,
       }),
     );
   }
